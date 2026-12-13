@@ -1,0 +1,1 @@
+{"name":"acoustic-ir-lab","version":"0.3.0","private":true,"scripts":{"start":"node server.cjs","test":"node test_dsp.cjs && node test_sync.cjs && node test_relay.cjs"},"engines":{"node":">=20"}}
