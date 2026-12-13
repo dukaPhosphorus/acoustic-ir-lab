@@ -1,0 +1,7 @@
+const assert=require('node:assert/strict');require('./dsp.js');require('./sync.js');
+const c={f1:200,f2:10000,dur:5,tail:3,amp:.4,reg:-65};const p=SyncIR.plan(c,48000);
+let base;for(let ppm of [0,150,-150,500,-500,1000,-1000]){let z=SyncIR.synthetic(p,ppm),o=SyncIR.process(z.y,z.fr,p);assert(Math.abs(o.s.ppm-ppm)<.2);assert(Math.abs(o.s.first-z.first)<.1);assert(Math.abs(o.a.peakLag*p.fs)<=1);if(!base)base=o.a.raw;let nmse=IR.compare(base,o.a.raw,p.fs)?.nmse; // compare first 150 ms is before marker, use full IR below
+let sum=0,err=0;for(let j=0;j<base.length;j++){sum+=base[j]**2;err+=(base[j]-o.a.raw[j])**2;}let rawNmse=10*Math.log10(Math.max(err/sum,1e-15));assert(rawNmse< -25);console.log(`truth=${ppm} ppm estimated=${o.s.ppm.toFixed(4)} ppm; first error=${(o.s.first-z.first).toFixed(4)} samples; raw NMSE=${rawNmse.toFixed(2)} dB`);}
+let z=SyncIR.synthetic(p,250,44100),o=SyncIR.process(z.y,z.fr,p);assert(Math.abs(o.s.ppm-250)<.5);console.log(`48k -> 44.1k, truth=250 ppm estimated=${o.s.ppm.toFixed(4)} ppm`);
+assert.throws(()=>SyncIR.markers(new Float32Array(p.signal.length+48000),48000,p));let only=new Float32Array(p.signal.length+48000);only.set(p.m,48000);assert.throws(()=>SyncIR.markers(only,48000,p));console.log('Missing markers: rejected');
+let x=new Float32Array([0,.5,-.25]);let w=IR.wav(x,48000),r=SyncIR.wavRead(w.buffer);assert.deepEqual([...r.y],[...x]);assert.equal(r.fr,48000);console.log('Float32 WAV round-trip: PASS');
